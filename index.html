@@ -68,7 +68,7 @@ const canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),W=60,H=3
 let cell=16,grid=true,dim='Overworld',tool='paint',color=biomes[0][1],biomeName=biomes[0][0],island=null;
 let maps={},labels={},history=[];
 const key=()=>dim;
-function blank(){return Array.from({length:H},()=>Array(W,()=>({c:dim==='Nether'?'#382329':dim==='The End'?'#77745e':dim==='The Shift'?'#51436f':'#28658d',b:'Terreno vazio'})));}
+function blank(){return Array.from({length:H},()=>Array.from({length:W},()=>({c:dim==='Nether'?'#382329':dim==='The End'?'#77745e':dim==='The Shift'?'#51436f':'#28658d',b:'Terreno vazio'})));}
 ['Overworld','Nether','The End','The Shift'].forEach(d=>{dim=d;maps[d]=blank();labels[d]=[]});dim='Overworld';
 function snapshot(){history.push(JSON.stringify({maps,labels}));if(history.length>30)history.shift()}
 function render(){
