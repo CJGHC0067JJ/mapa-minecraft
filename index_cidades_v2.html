@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172033">
+<title>Editor de Mundos Minecraft</title>
+<style>
+:root{--bg:#101827;--panel:#1b2639;--panel2:#243249;--text:#eef4ff;--muted:#aab8cc;--accent:#69d18b;--line:#3a4b65}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:14px 18px;background:#172033;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:20px;margin:0}header small{color:var(--muted)}
+main{max-width:1500px;margin:auto;padding:14px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px}
+aside,.workspace{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
+h2{font-size:15px;margin:0 0 10px;color:#dce8fa}.group{margin-bottom:16px}label{display:block;color:var(--muted);font-size:12px;margin:8px 0 5px}
+button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px}
+button{cursor:pointer}button:hover{filter:brightness(1.16)}button.active{outline:2px solid var(--accent);border-color:var(--accent)}
+select,input[type=text]{width:100%}.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.palette{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.swatch{height:38px;border-radius:8px;border:2px solid #ffffff44;cursor:pointer;position:relative}.swatch.active{outline:3px solid white}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{flex:1}
+.workspace{display:flex;flex-direction:column;gap:10px}.topbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.topbar select{width:auto;min-width:145px}
+.canvas-wrap{overflow:auto;background:#0c1421;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:360px;display:flex;align-items:flex-start;justify-content:center}
+canvas{display:block;image-rendering:pixelated;max-width:100%;height:auto;touch-action:pan-x pan-y;background:#25344b}
+.hint{color:var(--muted);font-size:12px;line-height:1.5}.status{color:var(--accent);font-size:12px;margin-left:auto}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:0 12px 18px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:9px}aside{order:2}.workspace{order:1}.canvas-wrap{min-height:260px}header{padding:12px}h1{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div><h1>🧭 Editor de Mundos Minecraft</h1><small>Crie territórios, fronteiras, ilhas e biomas em cinco dimensões</small></div><small>Funciona no celular e no computador</small></header>
+<main>
+<aside>
+ <div class="group"><h2>Dimensão</h2><select id="dimension"><option>Overworld</option><option>Nether</option><option>The End</option><option>The Shift</option><option>The Aether</option></select></div>
+ <div class="group"><h2>Ferramentas</h2><div class="tools">
+  <button data-tool="paint" class="active">🖌️ Pintar</button><button data-tool="erase">🧽 Apagar</button>
+  <button data-tool="name">🏷️ Nomear</button><button data-tool="fill">🪣 Preencher</button>
+   <button data-tool="border">⬛ Desenhar fronteira</button><button data-tool="borderErase">✂️ Apagar fronteira</button>
+ </div></div>
+ <div class="group"><h2>🏙️ Construção de cidades</h2><div class="tools">
+  <button data-structure="road">🛣️ Estrada</button><button data-structure="river">🌊 Rio</button>
+  <button data-structure="bridge">🌉 Ponte</button><button data-structure="wall">🧱 Muralha</button>
+  <button data-structure="house">🏠 Casa</button><button data-structure="building">🏢 Edifício</button>
+  <button data-structure="castle">🏰 Castelo</button>
+ </div><p class="hint">Arraste no mapa para desenhar estradas, rios, pontes e muralhas. Toque uma vez para posicionar casas, edifícios e castelos.</p></div>
+ <div class="group"><h2>Biomas / terrenos</h2><div class="palette" id="palette"></div><div id="selectedName" class="hint">Selecionado: Planície</div></div>
+ <div class="group" id="islandGroup"><h2>Criar ilha</h2><div class="tools">
+  <button data-island="small">Ilha pequena</button><button data-island="medium">Ilha média</button><button data-island="large">Ilha grande</button>
+ </div><p class="hint">Escolha um tamanho e toque/clique no mapa. Disponível no Overworld, Nether, The End e The Aether.</p></div>
+ <div class="group"><h2>Nome do território</h2><input id="territoryName" type="text" placeholder="Ex.: Reino das Nuvens"><p class="hint">Use a ferramenta Nomear e toque numa região do mapa.</p></div>
+ <div class="group"><h2>Projeto</h2><div class="actions">
+  <button id="undo">↶ Desfazer</button><button id="clear">Limpar dimensão</button>
+ </div><div class="actions" style="margin-top:7px">
+  <button id="save">Salvar projeto</button><button id="load">Abrir projeto</button>
+ </div><div class="actions" style="margin-top:7px"><button id="png">Exportar PNG</button></div>
+ <input id="file" type="file" accept=".json,application/json" hidden></div>
+ <p class="hint">Dica: o projeto é salvo como arquivo JSON no seu aparelho. Guarde esse arquivo para continuar depois.</p>
+</aside>
+<section class="workspace">
+ <div class="topbar"><label style="margin:0">Zoom</label><select id="zoom"><option value="12">Pequeno</option><option value="16" selected>Normal</option><option value="22">Grande</option></select><button id="gridToggle" class="active">Grade: ligada</button><span class="status" id="status">Pronto</span></div>
+ <div class="canvas-wrap"><canvas id="map" width="960" height="576"></canvas></div>
+ <div class="hint">Toque/clique para editar. No celular, deslize a área do mapa para navegar. Cada quadrado representa uma área do mundo.</div>
+</section>
+</main>
+<footer>Editor independente • Seus mapas ficam no seu dispositivo, a menos que você exporte e compartilhe o arquivo.</footer>
+<script>
+const biomes=[
+ ['Planície','#78b85a'],['Floresta','#347a42'],['Taiga','#547b63'],['Selva','#1c6949'],
+ ['Deserto','#d9c27a'],['Savana','#b9a34c'],['Pântano','#536e48'],['Neve','#e1edf0'],
+ ['Oceano','#28658d'],['Praia','#d8c58d'],['Montanhas','#858d91'],['Cerejeira','#d58da9'],
+ ['Nether','#9b382b'],['Floresta Carmesim','#702b52'],['Floresta Distorcida','#247c78'],['Basalto','#55535a'],
+ ['Areia das Almas','#b69a70'],['Vale de Cinzas','#77716b'],['End Stone','#d8d39a'],['Ilhas do End','#a7a078'],
+ ['Cidade do End','#827c9d'],['The Shift','#7160a8'],['Cristais','#b9a5ef'],['Terreno vazio','#27354a'],['Nuvens do Aether','#d8efff'],['Floresta Celestial','#72bfa4'],['Bosque Etéreo','#a6d9bd'],['Cristais Celestiais','#b99cff'],['Montanhas Flutuantes','#8eb9d8'],['Templo do Aether','#e8d9a8']
+];
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),W=60,H=36;
+let cell=16,grid=true,dim='Overworld',tool='paint',color=biomes[0][1],biomeName=biomes[0][0],island=null;
+let maps={},labels={},borders={},structures={},history=[];
+const key=()=>dim;
+function blank(){return Array.from({length:H},()=>Array.from({length:W},()=>({c:dim==='Nether'?'#382329':dim==='The End'?'#77745e':dim==='The Shift'?'#51436f':dim==='The Aether'?'#b9d9e8':'#28658d',b:'Terreno vazio'})));}
+['Overworld','Nether','The End','The Shift','The Aether'].forEach(d=>{dim=d;maps[d]=blank();labels[d]=[];borders[d]=[];structures[d]=[]});dim='Overworld';
+function snapshot(){history.push(JSON.stringify({maps,labels,borders,structures}));if(history.length>30)history.shift()}
+function render(){
+ const data=maps[dim];canvas.width=W*cell;canvas.height=H*cell;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=data[y][x].c;ctx.fillRect(x*cell,y*cell,cell,cell);if(grid){ctx.strokeStyle='#17203366';ctx.lineWidth=1;ctx.strokeRect(x*cell+.5,y*cell+.5,cell,cell)}}
+ (borders[dim]||[]).forEach(line=>{if(!line.points||line.points.length<1)return;ctx.save();ctx.beginPath();ctx.moveTo(line.points[0].x*cell,line.points[0].y*cell);for(let i=1;i<line.points.length;i++)ctx.lineTo(line.points[i].x*cell,line.points[i].y*cell);ctx.strokeStyle='#080b10';ctx.lineWidth=Math.max(2.5,cell*.19);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.restore()});
+ (structures[dim]||[]).forEach(o=>{
+  const styles={road:{color:'#555b66',width:Math.max(5,cell*.48)},river:{color:'#269bd1',width:Math.max(6,cell*.58)},bridge:{color:'#a87948',width:Math.max(5,cell*.42)},wall:{color:'#c5c1b8',width:Math.max(5,cell*.42)}};
+  if(styles[o.type]&&o.points&&o.points.length){
+   ctx.save();ctx.beginPath();ctx.moveTo(o.points[0].x*cell,o.points[0].y*cell);
+   for(let i=1;i<o.points.length;i++)ctx.lineTo(o.points[i].x*cell,o.points[i].y*cell);
+   ctx.strokeStyle=styles[o.type].color;ctx.lineWidth=styles[o.type].width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+   if(o.type==='bridge'){ctx.strokeStyle='#e5c28b';ctx.lineWidth=Math.max(1.5,cell*.09);ctx.stroke();}
+   ctx.restore();
+  }else if(o.points&&o.points.length){
+   const p=o.points[0],marks={house:'🏠',building:'🏢',castle:'🏰'};
+   ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${Math.max(17,cell*1.35)}px system-ui`;ctx.fillText(marks[o.type]||'🏠',p.x*cell,p.y*cell);ctx.restore();
+  }
+ });
+ (labels[dim]||[]).forEach(l=>{ctx.font=`bold ${Math.max(11,cell*.8)}px system-ui`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#172033';ctx.strokeText(l.t,(l.x+.5)*cell,(l.y+.6)*cell);ctx.fillStyle='white';ctx.fillText(l.t,(l.x+.5)*cell,(l.y+.6)*cell)});
+}
+const pal=document.getElementById('palette');
+biomes.forEach(([n,c])=>{let b=document.createElement('button');b.className='swatch';b.title=n;b.style.background=c;b.onclick=()=>{color=c;biomeName=n;document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('selectedName').textContent='Selecionado: '+n};pal.appendChild(b)});
+pal.firstChild.classList.add('active');
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{
+ tool=b.dataset.tool;activeStructure=null;island=null;
+ document.querySelectorAll('[data-tool],[data-island],[data-structure]').forEach(x=>x.classList.toggle('active',x===b));
+});
+document.querySelectorAll('[data-structure]').forEach(b=>b.onclick=()=>{
+ activeStructure=b.dataset.structure;tool='structure';island=null;
+ document.querySelectorAll('[data-tool],[data-island],[data-structure]').forEach(x=>x.classList.remove('active'));
+ b.classList.add('active');
+});
+document.querySelectorAll('[data-island]').forEach(b=>b.onclick=()=>{
+ if(dim==='The Shift')return;island=b.dataset.island;tool='paint';activeStructure=null;
+ document.querySelectorAll('[data-tool],[data-island],[data-structure]').forEach(x=>x.classList.toggle('active',x===b));
+});
+document.getElementById('dimension').onchange=e=>{dim=e.target.value;activeStructure=null;activeCityLine=null;island=null;document.getElementById('islandGroup').style.display=dim==='The Shift'?'none':'block';history=[];render()};
+document.getElementById('zoom').onchange=e=>{cell=+e.target.value;render()};
+document.getElementById('gridToggle').onclick=e=>{grid=!grid;e.target.classList.toggle('active',grid);e.target.textContent='Grade: '+(grid?'ligada':'desligada');render()};
+function coords(e){let r=canvas.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)*canvas.width/r.width/cell),y:Math.floor((e.clientY-r.top)*canvas.height/r.height/cell)}}
+function drawAt(x,y){
+ if(x<0||y<0||x>=W||y>=H)return;
+ if(tool==='border'||tool==='borderErase'||activeStructure)return;
+ if(island){snapshot();let rx=island==='small'?2:island==='medium'?4:7,ry=island==='small'?1:island==='medium'?3:5;for(let yy=-ry;yy<=ry;yy++)for(let xx=-rx;xx<=rx;xx++)if((xx*xx)/(rx*rx)+(yy*yy)/(ry*ry)<=1.15&&x+xx>=0&&x+xx<W&&y+yy>=0&&y+yy<H)maps[dim][y+yy][x+xx]={c:color,b:biomeName};island=null;render();return}
+ if(tool==='name'){let t=document.getElementById('territoryName').value.trim();if(!t){alert('Digite um nome para o território primeiro.');return}snapshot();labels[dim].push({x,y,t});render();return}
+ if(tool==='fill'){snapshot();let old=maps[dim][y][x].c;let stack=[[x,y]],seen=new Set();while(stack.length){let [a,b]=stack.pop(),k=a+','+b;if(a<0||b<0||a>=W||b>=H||seen.has(k)||maps[dim][b][a].c!==old)continue;seen.add(k);maps[dim][b][a]={c:color,b:biomeName};stack.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}render();return}
+ snapshot();maps[dim][y][x]=tool==='erase'?{c:dim==='Nether'?'#382329':dim==='The End'?'#77745e':dim==='The Shift'?'#51436f':dim==='The Aether'?'#b9d9e8':'#28658d',b:'Terreno vazio'}:{c:color,b:biomeName};render();
+}
+let down=false,last='',activeBorder=null,activeStructure=null,activeCityLine=null;
+function eraseNearestBorder(p){
+ let lines=borders[dim]||[],best=-1,bestDist=Infinity;
+ lines.forEach((line,i)=>{(line.points||[]).forEach(q=>{let d=Math.hypot(q.x-(p.x+.5),q.y-(p.y+.5));if(d<bestDist){bestDist=d;best=i}})});
+ if(best>=0&&bestDist<2.2){snapshot();lines.splice(best,1);render()}
+}
+canvas.addEventListener('pointerdown',e=>{
+ down=true;let p=coords(e);
+ if(activeStructure){
+  if(p.x<0||p.y<0||p.x>=W||p.y>=H)return;
+  snapshot();const point={x:p.x+.5,y:p.y+.5};
+  if(['house','building','castle'].includes(activeStructure)){structures[dim].push({type:activeStructure,points:[point]});render();return;}
+  activeCityLine={type:activeStructure,points:[point]};structures[dim].push(activeCityLine);render();return;
+ }
+ if(tool==='border'){snapshot();activeBorder={points:[{x:p.x+.5,y:p.y+.5}]};borders[dim].push(activeBorder);render();return}
+ if(tool==='borderErase'){eraseNearestBorder(p);return}
+ drawAt(p.x,p.y)
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!down)return;
+ let p=coords(e),k=p.x+','+p.y;
+ if(activeCityLine){
+  if(p.x<0||p.y<0||p.x>=W||p.y>=H)return;
+  const q={x:p.x+.5,y:p.y+.5},prev=activeCityLine.points[activeCityLine.points.length-1];
+  if(q.x!==prev.x||q.y!==prev.y){activeCityLine.points.push(q);render();}
+  return;
+ }
+ if(tool==='border'&&activeBorder){
+  let q={x:p.x+.5,y:p.y+.5},prev=activeBorder.points[activeBorder.points.length-1];
+  if(q.x!==prev.x||q.y!==prev.y){activeBorder.points.push(q);render()}
+  return
+ }
+ if(tool==='name'||tool==='fill'||island||tool==='borderErase')return;
+ if(k!==last){last=k;drawAt(p.x,p.y)}
+});
+window.addEventListener('pointerup',()=>{down=false;last='';activeBorder=null;activeCityLine=null});
+document.getElementById('undo').onclick=()=>{if(!history.length)return;let s=JSON.parse(history.pop());maps=s.maps;labels=s.labels;borders=s.borders||{};structures=s.structures||{};Object.keys(maps).forEach(d=>{if(!borders[d])borders[d]=[];if(!structures[d])structures[d]=[]});render()};
+document.getElementById('clear').onclick=()=>{if(!confirm('Limpar esta dimensão?'))return;snapshot();maps[dim]=blank();labels[dim]=[];borders[dim]=[];structures[dim]=[];render()};
+document.getElementById('save').onclick=()=>{let blob=new Blob([JSON.stringify({version:3,width:W,height:H,maps,labels,borders,structures},null,2)],{type:'application/json'});download(blob,'meu-mundo-minecraft.json')};
+document.getElementById('load').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let o=JSON.parse(await f.text());if(!o.maps||!o.labels)throw Error();snapshot();maps=o.maps;labels=o.labels;borders=o.borders||{};structures=o.structures||{};Object.keys(maps).forEach(d=>{if(!borders[d])borders[d]=[];if(!structures[d])structures[d]=[]});render();document.getElementById('status').textContent='Projeto carregado'}catch{alert('Não foi possível abrir esse projeto.')}e.target.value=''};
+document.getElementById('png').onclick=()=>{let a=document.createElement('a');a.download='mapa-'+dim.toLowerCase().replaceAll(' ','-')+'.png';a.href=canvas.toDataURL('image/png');a.click()};
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+render();
+</script>
+</body></html>
