@@ -54,6 +54,29 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.set(0, 2, 8);
 
+// Sistema de colisão das construções
+const obstaculos = [];
+
+function adicionarObstaculo(x, z, largura, profundidade) {
+  obstaculos.push({
+    minX: x - largura / 2,
+    maxX: x + largura / 2,
+    minZ: z - profundidade / 2,
+    maxZ: z + profundidade / 2
+  });
+}
+
+function podeAndar(x, z) {
+  const raio = 0.4;
+
+  return !obstaculos.some(o =>
+    x + raio > o.minX &&
+    x - raio < o.maxX &&
+    z + raio > o.minZ &&
+    z - raio < o.maxZ
+  );
+}
+
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
