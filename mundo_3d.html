@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mundo dos Reinos 3D</title>
+<style>
+body { margin:0; overflow:hidden; font-family:Arial; background:#87ceeb; }
+#info {
+ position:fixed; top:10px; left:10px; z-index:2;
+ background:#17251dcc; color:white; padding:12px;
+ border-radius:10px; line-height:1.6;
+}
+#start {
+ position:fixed; inset:0; z-index:3; display:grid;
+ place-items:center; background:#0009; color:white;
+ text-align:center;
+}
+#start button {
+ padding:15px 25px; font-size:18px; cursor:pointer;
+ border:0; border-radius:10px; background:#70b94d;
+ color:white;
+}
+</style>
+</head>
+<body>
+<div id="info">
+ 🌍 MUNDO DOS REINOS 3D<br>
+ W A S D: andar<br>
+ Mouse: olhar<br>
+ Espaço: pular<br>
+ ESC: liberar mouse
+</div>
+
+<div id="start">
+ <div>
+  <h1>👑 Reino dos Blocos</h1>
+  <p>Prepare-se para explorar!</p>
+  <button id="play">ENTRAR NO MUNDO</button>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 25, 100);
+
+const camera = new THREE.PerspectiveCamera(
+ 75, innerWidth/innerHeight, 0.1, 200
+);
+camera.position.set(0, 2, 8);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(10,20,10);
+scene.add(sun);
+
+function bloco(x,y,z,w,h,d,cor) {
+ const mesh = new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshLambertMaterial({color:cor})
+ );
+ mesh.position.set(x,y,z);
+ scene.add(mesh);
+ return mesh;
+}
+
+// Terreno
+bloco(0,-0.5,0,100,1,100,0x65a94e);
+
+// Caminho
+for(let z=-20;z<25;z+=2) {
+ bloco(0,0.02,z,4,0.08,2,0xb59a70);
+}
+
+// Árvores
+for(let i=0;i<35;i++) {
+ const x=(Math.random()-0.5)*65;
+ const z=(Math.random()-0.5)*65;
+ if(Math.abs(x)<5 && Math.abs(z)<7) continue;
+ bloco(x,1,z,0.8,2,0.8,0x79502e);
+ bloco(x,3,z,3,3,3,0x277d37);
+ bloco(x,4.3,z,2,2,2,0x318c40);
+}
+
+// Castelo
+bloco(0,2,-17,12,4,9,0x999999);
+bloco(0,5,-17,5,2,5,0xb8b8b8);
+for(const x of [-6,6]) {
+ for(const z of [-21,-13]) {
+  bloco(x,4,z,2,8,2,0x777777);
+  bloco(x,8.5,z,2.5,1,2.5,0x555555);
+ }
+}
+bloco(0,1,-12,2,2,0x50321e);
+
+// Casas
+for(let i=0;i<6;i++) {
+ const x=(i%3)*6-6;
+ const z=-4-Math.floor(i/3)*7;
+ bloco(x,1,z,4,2,4,0xd4b17a);
+ bloco(x,2.7,z,4.5,1.5,4.5,0x923f32);
+}
+
+// Água
+bloco(15,0.05,0,5,0.12,30,0x318fd1);
+
+const teclas={};
+let yaw=0, pitch=0;
+let altura=0, velocidadeY=0;
+let noChao=true;
+
+document.addEventListener("keydown",e=>{
+ teclas[e.code]=true;
+});
+document.addEventListener("keyup",e=>{
+ teclas[e.code]=false;
+});
+
+document.getElementById("play").onclick=()=>{
+ renderer.domElement.requestPointerLock();
+};
+
+document.addEventListener("pointerlockchange",()=>{
+ document.getElementById("start").style.display =
+ document.pointerLockElement ? "none":"grid";
+});
+
+document.addEventListener("mousemove",e=>{
+ if(document.pointerLockElement!==renderer.domElement)return;
+ yaw-=e.movementX*0.002;
+ pitch-=e.movementY*0.002;
+ pitch=Math.max(-1.4,Math.min(1.4,pitch));
+});
+
+function animar(){
+ requestAnimationFrame(animar);
+ const velocidade=0.12;
+ const frente=new THREE.Vector3(
+ -Math.sin(yaw),0,-Math.cos(yaw)
+ );
+ const lado=new THREE.Vector3(
+ Math.cos(yaw),0,-Math.sin(yaw)
+ );
+
+ if(teclas.KeyW) camera.position.addScaledVector(frente,velocidade);
+ if(teclas.KeyS) camera.position.addScaledVector(frente,-velocidade);
+ if(teclas.KeyA) camera.position.addScaledVector(lado,-velocidade);
+ if(teclas.KeyD) camera.position.addScaledVector(lado,velocidade);
+
+ if(teclas.Space && noChao){
+  velocidadeY=0.18;
+  noChao=false;
+ }
+ velocidadeY-=0.009;
+ altura+=velocidadeY;
+ if(altura<0){altura=0;velocidadeY=0;noChao=true;}
+
+ camera.position.y=2+altura;
+ camera.rotation.order="YXZ";
+ camera.rotation.y=yaw;
+ camera.rotation.x=pitch;
+
+ renderer.render(scene,camera);
+}
+animar();
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
