@@ -170,4 +170,246 @@ document.getElementById('png').onclick=()=>{let a=document.createElement('a');a.
 function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 render();
 </script>
+
+<style>
+#civilizacoes-steve {
+  background: #202b24;
+  color: white;
+  padding: 16px;
+  border: 2px solid #78a85b;
+  border-radius: 12px;
+  margin: 15px 0;
+  font-family: Arial, sans-serif;
+}
+#civilizacoes-steve h2 { color: #a9e879; }
+#civilizacoes-steve h3 { color: #f2d58a; }
+#civilizacoes-steve input,
+#civilizacoes-steve select,
+#civilizacoes-steve textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0 10px;
+  border-radius: 6px;
+  border: 1px solid #777;
+}
+#civilizacoes-steve button {
+  background: #648e45;
+  color: white;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  margin: 4px 0;
+  cursor: pointer;
+}
+#civilizacoes-steve .registro {
+  background: #344638;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+#civilizacoes-steve hr { border-color: #71866d; }
+</style>
+
+<section id="civilizacoes-steve">
+  <h2>🌍 Mundo das Civilizações</h2>
+  <p>Crie países, culturas, cidades e a história do seu mundo!</p>
+
+  <hr>
+  <h3>👑 Reinos e países</h3>
+  <form id="formPais">
+    <input id="paisNome" placeholder="Nome do reino ou país" required>
+    <input id="paisBandeira" placeholder="Bandeira (ex.: 🏰)" maxlength="8">
+    <input id="paisCapital" placeholder="Capital">
+    <input id="paisFronteiras" placeholder="Fronteiras ou territórios">
+    <button type="submit">Criar país</button>
+  </form>
+  <div id="listaPaises"></div>
+
+  <hr>
+  <h3>🏛️ Civilizações</h3>
+  <form id="formCiv">
+    <input id="civNome" placeholder="Nome da civilização" required>
+    <input id="civCultura" placeholder="Cultura e costumes">
+    <input id="civGoverno" placeholder="Tipo de governo">
+    <input id="civIdioma" placeholder="Idioma">
+    <button type="submit">Criar civilização</button>
+  </form>
+  <div id="listaCivs"></div>
+
+  <hr>
+  <h3>🏘️ Cidades avançadas</h3>
+  <form id="formCidade">
+    <input id="cidadeNome" placeholder="Nome da cidade" required>
+    <input id="cidadePais" placeholder="País ao qual pertence">
+    <input id="cidadeBairro" placeholder="Bairros e distritos">
+    <input id="cidadePop" type="number" min="0" placeholder="População fictícia">
+    <button type="submit">Criar cidade</button>
+  </form>
+  <div id="listaCidades"></div>
+
+  <hr>
+  <h3>📜 História do mundo</h3>
+  <form id="formHistoria">
+    <input id="historiaTitulo" placeholder="Nome do acontecimento" required>
+    <select id="historiaTipo">
+      <option>Aliança</option>
+      <option>Guerra fictícia</option>
+      <option>Tratado</option>
+      <option>Fundação de reino</option>
+      <option>Outro acontecimento</option>
+    </select>
+    <input id="historiaAno" placeholder="Ano ou era">
+    <textarea id="historiaDescricao" placeholder="Conte o que aconteceu..."></textarea>
+    <button type="submit">Registrar acontecimento</button>
+  </form>
+  <div id="listaHistoria"></div>
+
+  <hr>
+  <button type="button" onclick="exportarMundo()">📥 Exportar mundo em JSON</button>
+  <p id="mensagemMundo">Seu mundo está pronto para ser construído!</p>
+</section>
+
+<script>
+(function() {
+  const chave = "steve_mundo_civilizacoes_v1";
+
+  let mundo;
+  try {
+    mundo = JSON.parse(localStorage.getItem(chave)) || {
+      paises: [], civilizacoes: [], cidades: [], historia: []
+    };
+  } catch(e) {
+    mundo = {paises: [], civilizacoes: [], cidades: [], historia: []};
+  }
+
+  const el = id => document.getElementById(id);
+
+  function salvar() {
+    localStorage.setItem(chave, JSON.stringify(mundo));
+    renderizar();
+    el("mensagemMundo").textContent = "✅ Mundo salvo neste navegador!";
+  }
+
+  function criarRegistro(lista, dados) {
+    mundo[lista].push(dados);
+    salvar();
+  }
+
+  function desenhar(id, lista, modelo) {
+    const area = el(id);
+    area.replaceChildren();
+
+    mundo[lista].forEach((item, indice) => {
+      const card = document.createElement("div");
+      card.className = "registro";
+
+      const titulo = document.createElement("strong");
+      titulo.textContent = modelo.titulo(item);
+      card.appendChild(titulo);
+
+      modelo.detalhes(item).forEach(texto => {
+        const p = document.createElement("p");
+        p.textContent = texto;
+        card.appendChild(p);
+      });
+
+      const apagar = document.createElement("button");
+      apagar.textContent = "🗑️ Apagar";
+      apagar.type = "button";
+      apagar.addEventListener("click", () => {
+        if(confirm("Deseja apagar este registro?")) {
+          mundo[lista].splice(indice, 1);
+          salvar();
+        }
+      });
+      card.appendChild(apagar);
+      area.appendChild(card);
+    });
+  }
+
+  function renderizar() {
+    desenhar("listaPaises", "paises", {
+      titulo: p => (p.bandeira || "🏳️") + " " + p.nome,
+      detalhes: p => ["Capital: " + p.capital, "Territórios: " + p.fronteiras]
+    });
+
+    desenhar("listaCivs", "civilizacoes", {
+      titulo: c => "🏛️ " + c.nome,
+      detalhes: c => ["Cultura: " + c.cultura, "Governo: " + c.governo, "Idioma: " + c.idioma]
+    });
+
+    desenhar("listaCidades", "cidades", {
+      titulo: c => "🏘️ " + c.nome,
+      detalhes: c => ["País: " + c.pais, "Bairros: " + c.bairros, "População: " + c.populacao]
+    });
+
+    desenhar("listaHistoria", "historia", {
+      titulo: h => "📜 " + h.titulo,
+      detalhes: h => [h.tipo + " | " + h.ano, h.descricao]
+    });
+  }
+
+  el("formPais").addEventListener("submit", e => {
+    e.preventDefault();
+    criarRegistro("paises", {
+      nome: el("paisNome").value.trim(),
+      bandeira: el("paisBandeira").value.trim(),
+      capital: el("paisCapital").value.trim(),
+      fronteiras: el("paisFronteiras").value.trim()
+    });
+    e.target.reset();
+  });
+
+  el("formCiv").addEventListener("submit", e => {
+    e.preventDefault();
+    criarRegistro("civilizacoes", {
+      nome: el("civNome").value.trim(),
+      cultura: el("civCultura").value.trim(),
+      governo: el("civGoverno").value.trim(),
+      idioma: el("civIdioma").value.trim()
+    });
+    e.target.reset();
+  });
+
+  el("formCidade").addEventListener("submit", e => {
+    e.preventDefault();
+    criarRegistro("cidades", {
+      nome: el("cidadeNome").value.trim(),
+      pais: el("cidadePais").value.trim(),
+      bairros: el("cidadeBairro").value.trim(),
+      populacao: el("cidadePop").value
+    });
+    e.target.reset();
+  });
+
+  el("formHistoria").addEventListener("submit", e => {
+    e.preventDefault();
+    criarRegistro("historia", {
+      titulo: el("historiaTitulo").value.trim(),
+      tipo: el("historiaTipo").value,
+      ano: el("historiaAno").value.trim(),
+      descricao: el("historiaDescricao").value.trim()
+    });
+    e.target.reset();
+  });
+
+  window.exportarMundo = function() {
+    const arquivo = new Blob(
+      [JSON.stringify(mundo, null, 2)],
+      {type: "application/json"}
+    );
+    const url = URL.createObjectURL(arquivo);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "meu-mundo-minecraft.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  renderizar();
+})();
+</script>
+
 </body></html>
