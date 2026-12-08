@@ -180,5 +180,68 @@ addEventListener("resize",()=>{
  renderer.setSize(innerWidth,innerHeight);
 });
 </script>
+
+<style>
+#bracos-steve {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.braco-steve {
+  position: absolute;
+  bottom: -35px;
+  width: 75px;
+  height: 155px;
+  background: linear-gradient(
+    to bottom,
+    #2865a8 0%,
+    #2865a8 57%,
+    #d99b70 58%,
+    #d99b70 100%
+  );
+  border: 4px solid #172c43;
+  box-sizing: border-box;
+  image-rendering: pixelated;
+  animation: andarBracos 0.8s infinite ease-in-out alternate;
+}
+
+.braco-esquerdo {
+  left: calc(50% - 115px);
+  transform: rotate(20deg);
+}
+
+.braco-direito {
+  right: calc(50% - 115px);
+  transform: rotate(-20deg);
+  animation-delay: 0.4s;
+}
+
+@keyframes andarBracos {
+  from { margin-bottom: 0; }
+  to { margin-bottom: 9px; }
+}
+
+@media (max-width: 600px) {
+  .braco-steve {
+    width: 55px;
+    height: 115px;
+  }
+  .braco-esquerdo {
+    left: calc(50% - 90px);
+  }
+  .braco-direito {
+    right: calc(50% - 90px);
+  }
+}
+</style>
+
+<div id="bracos-steve">
+  <div class="braco-steve braco-esquerdo"></div>
+  <div class="braco-steve braco-direito"></div>
+</div>
+
 </body>
 </html>
